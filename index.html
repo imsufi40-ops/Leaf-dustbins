@@ -1,0 +1,1157 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#0b1310">
+<title>Leaf Dustbin</title>
+<style>
+/* ===== Theme & base ===== */
+:root{--h:145;--accent:hsl(var(--h) 62% 46%);--accent2:hsl(calc(var(--h) + 30) 70% 52%);--accent-soft:hsl(var(--h) 62% 46% / .16);--fs:16px;
+--bg:#0b1310;--bg2:#101b16;--surface:#15231d;--surface2:#1b2d25;--text:#e8f3ec;--muted:#8fa89b;--border:#25392f;--danger:#ef5350;--shadow:0 10px 30px rgba(0,0,0,.35)}
+[data-theme=light]{--bg:#eef5f0;--bg2:#e4efe8;--surface:#ffffff;--surface2:#f1f7f3;--text:#13251c;--muted:#5b7466;--border:#d3e2d9;--shadow:0 10px 26px rgba(20,60,40,.12)}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-size:var(--fs);background:var(--bg);color:var(--text);overflow:hidden;transition:background .4s,color .4s}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+.ic{width:1em;height:1em;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+/* ===== Animations ===== */
+@keyframes up{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
+@keyframes pop{from{opacity:0;transform:scale(.6) rotate(-12deg)}to{opacity:1;transform:none}}
+@keyframes float{50%{transform:translateY(-8px)}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+@keyframes screenIn{from{opacity:0;transform:translateY(18px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes tileIn{from{opacity:0;transform:translateY(14px) scale(.94)}to{opacity:1;transform:none}}
+@keyframes rot{to{transform:rotate(360deg)}}
+@keyframes fall{0%{transform:translateY(-10vh) rotate(0);opacity:0}10%{opacity:.22}90%{opacity:.16}100%{transform:translateY(115vh) translateX(50px) rotate(540deg);opacity:0}}
+.shake{animation:shake .45s}
+body.noanim *,body.noanim *::before,body.noanim *::after{animation:none!important;transition:none!important}
+body.noanim .stagger>*,body.noanim .tile,body.noanim .brand,body.noanim .pct,body.noanim .status{opacity:1!important}
+body.noanim .fleaf{display:none}
+
+/* ===== Background ===== */
+#bg{position:fixed;inset:0;z-index:0;overflow:hidden;background:radial-gradient(900px 520px at 8% -10%,var(--accent-soft),transparent 60%),radial-gradient(700px 520px at 110% 110%,var(--accent-soft),transparent 60%),var(--bg);transition:background .4s}
+.fleaf{position:absolute;top:-60px;color:var(--accent);opacity:0;animation:fall linear infinite}
+
+/* ===== Screens ===== */
+.screen{position:fixed;inset:0;z-index:1;display:none;flex-direction:column;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+.screen.active{display:flex;animation:screenIn .5s cubic-bezier(.2,.8,.2,1)}
+.scroll{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch}
+.auth{flex:1;overflow-y:auto;display:flex;padding:20px 16px}
+.tc{text-align:center}
+
+/* ===== Buttons, inputs, cards ===== */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:14px 22px;border-radius:14px;font-weight:700;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;box-shadow:0 8px 22px var(--accent-soft);transition:transform .15s,filter .2s}
+.btn:active{transform:scale(.97)}
+.btn:hover{filter:brightness(1.08)}
+.btn.block{display:flex;width:100%}
+.btn.ghost{background:var(--surface2);color:var(--text);box-shadow:none;border:1px solid var(--border)}
+.btn.danger{background:var(--danger)}
+.btn.sm{padding:9px 14px;font-size:.85rem;border-radius:11px}
+.btn:disabled{opacity:.5;pointer-events:none}
+.link{display:block;margin:8px auto 0;padding:8px 12px;color:var(--accent);font-weight:700}
+.field{display:flex;flex-direction:column;gap:6px;margin-bottom:14px;text-align:left}
+.field label{font-size:.82rem;color:var(--muted);font-weight:600}
+.inp{width:100%;padding:13px 14px;border-radius:12px;border:1.5px solid var(--border);background:var(--surface2);outline:0;transition:border .2s,box-shadow .2s}
+.inp:focus{border-color:var(--accent);box-shadow:0 0 0 4px var(--accent-soft)}
+.pw{position:relative}
+.pw .inp{padding-right:46px}
+.pw .eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);padding:9px;color:var(--muted);font-size:1.2rem;display:grid;place-items:center}
+.err{color:var(--danger);font-size:.84rem;min-height:1.2em;margin-bottom:10px;text-align:left}
+.note{color:var(--muted);font-size:.78rem;text-align:center;margin-top:14px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:26px;padding:26px 22px;box-shadow:var(--shadow);width:100%;max-width:440px;margin:auto}
+.head{text-align:center;margin-bottom:18px}
+.head h2{margin-top:12px}
+.head p{color:var(--muted);font-size:.9rem;margin-top:4px}
+.stagger>*{opacity:0;animation:up .6s cubic-bezier(.2,.8,.2,1) forwards;animation-delay:calc(var(--i,0)*70ms + 120ms)}
+.stagger>:nth-child(2){--i:1}.stagger>:nth-child(3){--i:2}.stagger>:nth-child(4){--i:3}.stagger>:nth-child(5){--i:4}
+.stagger>:nth-child(6){--i:5}.stagger>:nth-child(7){--i:6}.stagger>:nth-child(8){--i:7}.stagger>:nth-child(9){--i:8}.stagger>:nth-child(10){--i:9}
+
+/* ===== Logo & splash ===== */
+.logo{width:116px;height:116px;border-radius:30px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:grid;place-items:center;color:#fff;box-shadow:0 14px 40px var(--accent-soft),inset 0 0 0 2px rgba(255,255,255,.18);flex:none}
+.logo svg{width:56%;height:56%}
+.logo.md{width:84px;height:84px;border-radius:24px}
+.logo.sm{width:64px;height:64px;border-radius:18px;margin:0 auto}
+#splash{align-items:center;justify-content:center;text-align:center;gap:14px}
+.ringwrap{position:relative;width:210px;height:210px;display:grid;place-items:center}
+.ring{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:6}
+.ring .rb{stroke:var(--border)}
+.ring .rf{stroke:var(--accent);stroke-linecap:round;stroke-dasharray:565.49;stroke-dashoffset:565.49;filter:drop-shadow(0 0 6px var(--accent))}
+#splash .logo{animation:pop 1s cubic-bezier(.2,1.4,.3,1) both,float 3s ease-in-out 1s infinite}
+.brand{font-size:2.1rem;font-weight:800;letter-spacing:.5px;background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent;animation:up .8s .3s both}
+.pct{font-size:2.6rem;font-weight:800;font-variant-numeric:tabular-nums;animation:up .8s .5s both}
+.status{color:var(--muted);font-size:.9rem;animation:up .8s .7s both}
+
+/* ===== Avatar picker ===== */
+.picker{display:grid;place-items:center;margin:4px 0 14px}
+.avatar-big{width:108px;height:108px;border-radius:50%;background:var(--surface2);border:2px dashed var(--accent);display:grid;place-items:center;overflow:hidden;position:relative;cursor:pointer;transition:transform .2s;color:var(--accent);font-size:2.4rem}
+.avatar-big img{width:100%;height:100%;object-fit:cover}
+.avatar-big:active{transform:scale(.94)}
+
+/* ===== Top bar ===== */
+.top{display:flex;align-items:center;gap:10px;padding:10px 14px;background:color-mix(in srgb,var(--surface) 88%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--border);position:relative;z-index:5}
+.av{width:44px;height:44px;border-radius:50%;overflow:hidden;background:linear-gradient(135deg,var(--accent),var(--accent2));display:grid;place-items:center;color:#fff;font-weight:800;border:2px solid var(--accent);flex:none;transition:transform .2s}
+.av img{width:100%;height:100%;object-fit:cover}
+button.av:active{transform:scale(.9)}
+.av.xl{width:104px;height:104px;font-size:2.4rem;margin:0 auto 10px;border-width:3px}
+.ttl{flex:1;min-width:0}
+.ttl b{display:block;font-size:1.05rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ttl small{color:var(--muted);font-size:.78rem;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ibtn{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:var(--surface2);border:1px solid var(--border);flex:none;transition:transform .15s,background .2s;font-size:1.2rem}
+.ibtn:active{transform:scale(.9)}
+.ibtn:hover{background:var(--accent-soft)}
+
+/* ===== File manager ===== */
+.tools{display:flex;gap:8px;padding:10px 14px;align-items:center;flex-wrap:wrap}
+.crumb{width:100%;display:flex;align-items:center;gap:6px;font-size:.85rem;color:var(--muted);flex-wrap:wrap}
+.crumb b{color:var(--text)}
+.crumb .link2{color:var(--accent);font-weight:700}
+.srch{flex:1;min-width:140px;position:relative}
+.srch .ic{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--muted)}
+.srch .inp{padding:10px 12px 10px 38px}
+select.inp{width:auto;padding:10px 12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:12px;padding:6px 14px 90px}
+.tile{position:relative;background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:16px 8px 12px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;cursor:pointer;transition:transform .18s,border-color .2s,box-shadow .2s;animation:tileIn .45s both;animation-delay:calc(var(--d,0)*22ms)}
+.tile:hover{border-color:var(--accent);transform:translateY(-3px);box-shadow:var(--shadow)}
+.tile:active{transform:scale(.96)}
+.tile .ico{width:50px;height:50px;border-radius:15px;display:grid;place-items:center;font-size:26px;background:var(--accent-soft);color:var(--accent)}
+.tile.k-image .ico{background:rgba(66,165,245,.16);color:#42a5f5}
+.tile.k-video .ico{background:rgba(171,71,188,.16);color:#ab47bc}
+.tile.k-audio .ico{background:rgba(255,167,38,.16);color:#ffa726}
+.tile.k-zip .ico{background:rgba(141,110,99,.2);color:#a1887f}
+.tile.k-file .ico{background:var(--surface2);color:var(--muted)}
+.tile.k-vault{border-color:var(--accent)}
+.tile.k-vault .ico{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff}
+.tile .txt{min-width:0;max-width:100%}
+.tile .nm{font-size:.82rem;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tile .mt{font-size:.7rem;color:var(--muted)}
+.tile .mb{position:absolute;top:3px;right:2px;width:30px;height:30px;display:grid;place-items:center;color:var(--muted);border-radius:50%}
+.grid.list{grid-template-columns:1fr;gap:8px}
+.grid.list .tile{flex-direction:row;text-align:left;padding:10px 12px;gap:12px}
+.grid.list .tile .ico{width:42px;height:42px;font-size:22px}
+.grid.list .tile .txt{flex:1}
+.grid.list .tile .mb{position:static;margin-left:auto}
+.empty{grid-column:1/-1;text-align:center;color:var(--muted);padding:60px 20px;font-size:.95rem}
+.empty .ic{font-size:54px;opacity:.5;margin-bottom:10px}
+
+/* ===== Dialogs, toast, busy, code popup ===== */
+.ov{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.55);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;padding:20px}
+.ov.show{display:flex;animation:fade .25s}
+.dlg{background:var(--surface);border:1px solid var(--border);border-radius:22px;padding:22px;width:100%;max-width:380px;max-height:90vh;overflow:auto;box-shadow:var(--shadow);animation:pop .35s cubic-bezier(.2,1.2,.3,1)}
+.dlg h3{margin-bottom:8px}
+.dlg p{color:var(--muted);font-size:.92rem;line-height:1.5;margin-bottom:14px}
+.dlg .row{display:flex;gap:10px;justify-content:flex-end;margin-top:12px;flex-wrap:wrap}
+.dlg .row .btn{padding:11px 18px}
+.dlg .opt{display:flex;align-items:center;gap:12px;width:100%;padding:14px;border-radius:14px;background:var(--surface2);border:1px solid var(--border);margin-bottom:8px;font-weight:600;text-align:left}
+.dlg .opt.bad{color:var(--danger)}
+.dlg .opt:active{transform:scale(.98)}
+#busy{z-index:140}
+.busybox{background:var(--surface);border:1px solid var(--border);border-radius:22px;padding:26px 34px;display:grid;place-items:center;gap:14px;text-align:center}
+.spin{width:46px;height:46px;border-radius:50%;border:4px solid var(--accent-soft);border-top-color:var(--accent);animation:rot .8s linear infinite}
+#toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translate(-50%,30px);background:var(--surface2);border:1px solid var(--accent);padding:12px 18px;border-radius:14px;z-index:120;opacity:0;pointer-events:none;transition:.3s;max-width:90vw;text-align:center;box-shadow:var(--shadow);font-size:.92rem}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+#codepop{position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top));transform:translate(-50%,-200%);z-index:130;width:min(94vw,520px);background:var(--surface);border:2px solid var(--accent);border-radius:24px;padding:26px 24px 22px;box-shadow:var(--shadow);transition:transform .45s cubic-bezier(.2,1.2,.3,1);text-align:center}
+#codepop.show{transform:translate(-50%,0)}
+#codepop small{color:var(--muted);font-size:1.05rem;font-weight:600}
+#codepop b{font-size:3.4rem;letter-spacing:12px;padding-left:12px;color:var(--accent);display:block;margin-top:6px;font-variant-numeric:tabular-nums}
+#codepop i{display:block;height:5px;background:var(--accent);border-radius:3px;margin-top:10px;transform-origin:left}
+#codepop.show i{animation:shrink 15s linear forwards}
+@keyframes shrink{to{transform:scaleX(0)}}
+
+/* ===== Profile, sections ===== */
+.prof{padding:22px 16px 50px;max-width:640px;width:100%;margin:0 auto}
+.hero{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
+.hero small{color:var(--muted)}
+.hero .btns{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:8px}
+.sect{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:18px;margin-top:16px}
+.sect h4{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px dashed var(--border)}
+.kv:last-child{border:0}
+.kv span{color:var(--muted)}
+.about .by{font-weight:800;font-size:1.05rem}
+.about p{line-height:1.65;color:var(--muted);margin-top:10px}
+.lockic{width:72px;height:72px;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-size:34px;margin:0 auto 12px}
+
+/* ===== Vault ===== */
+.vstat{display:flex;align-items:center;gap:14px}
+.vstat.has{cursor:pointer;transition:border-color .2s,transform .15s}
+.vstat.has:hover{border-color:var(--accent)}
+.vstat.has:active{transform:scale(.985)}
+.vstat .ico{width:54px;height:54px;border-radius:16px;display:grid;place-items:center;font-size:28px;background:var(--accent-soft);color:var(--accent);flex:none}
+.vstat .txt{flex:1;min-width:0}
+.vstat .nm{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vstat .mt{color:var(--muted);font-size:.8rem;margin-top:2px}
+.acts{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:14px}
+.act{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:20px 10px;display:flex;flex-direction:column;align-items:center;gap:10px;font-weight:700;transition:transform .15s,border-color .2s;animation:tileIn .5s both}
+.act:nth-child(2){animation-delay:.07s}.act:nth-child(3){animation-delay:.14s}.act:nth-child(4){animation-delay:.21s}
+.act:hover{border-color:var(--accent)}
+.act:active{transform:scale(.95)}
+.act .ico{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;font-size:26px;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff}
+.viewer{margin-top:16px;background:var(--surface);border:1px solid var(--border);border-radius:20px;overflow:hidden}
+.viewer:fullscreen{border-radius:0;display:flex;flex-direction:column;justify-content:center;background:#000}
+.imgv{max-height:60vh;overflow:auto;text-align:center;background:var(--bg2)}
+.imgv img{display:inline-block;width:100%;max-width:none;height:auto;vertical-align:middle;transition:width .2s}
+.zbar{display:flex;gap:10px;padding:10px;justify-content:center;align-items:center;border-top:1px solid var(--border)}
+video{width:100%;max-height:62vh;background:#000;display:block}
+.viewer:fullscreen video{max-height:calc(100vh - 70px);height:100%}
+.pbar{display:flex;align-items:center;gap:8px;padding:10px 12px;background:var(--surface2);flex-wrap:wrap}
+.pbar .ibtn{width:38px;height:38px}
+.pbar input[type=range]{flex:1;min-width:90px;accent-color:var(--accent)}
+.pbar .tm{font-size:.75rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.pbar select.inp{padding:6px 8px;font-size:.8rem}
+.aud{display:flex;flex-direction:column;align-items:center;gap:14px;padding:26px 12px;text-align:center}
+.aud b{max-width:90%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.eq{display:flex;align-items:flex-end;gap:5px;height:56px}
+.eq i{width:7px;border-radius:4px;background:linear-gradient(var(--accent2),var(--accent));height:12px}
+.eq.on i{animation:eq .9s ease-in-out infinite}
+.eq i:nth-child(2){animation-delay:.15s}.eq i:nth-child(3){animation-delay:.3s}.eq i:nth-child(4){animation-delay:.45s}.eq i:nth-child(5){animation-delay:.6s}
+@keyframes eq{0%,100%{height:10px}50%{height:54px}}
+pre.txt{padding:14px;max-height:55vh;overflow:auto;white-space:pre-wrap;word-break:break-word;font-size:.85rem;line-height:1.5}
+.nopv{text-align:center;color:var(--muted);padding:34px 18px;line-height:1.6}
+.nopv .ic{font-size:46px;opacity:.6;margin-bottom:8px}
+
+/* ===== Settings ===== */
+.row2{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px dashed var(--border)}
+.row2:last-child{border:0}
+.row2.col{flex-direction:column;align-items:flex-start}
+.seg{display:flex;background:var(--surface2);border:1px solid var(--border);border-radius:12px;overflow:hidden}
+.seg button{padding:8px 13px;font-size:.85rem;font-weight:600;color:var(--muted)}
+.seg button.on{background:var(--accent);color:#fff}
+.sw{display:flex;gap:10px;flex-wrap:wrap}
+.sw button{width:34px;height:34px;border-radius:50%;border:3px solid transparent;background:hsl(var(--c) 62% 46%);transition:transform .15s}
+.sw button:active{transform:scale(.88)}
+.sw button.on{border-color:var(--text)}
+.tg{width:48px;height:28px;border-radius:20px;background:var(--border);position:relative;transition:.25s;flex:none}
+.tg::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:.25s}
+.tg.on{background:var(--accent)}
+.tg.on::after{left:23px}
+input[type=range]{accent-color:var(--accent)}
+
+@media (min-width:700px){.grid{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}}
+</style>
+</head>
+<body>
+<div id="bg"></div>
+
+<!-- Icon sprite -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="i-leaf" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M20.5 3.5C11 3 4.5 7.5 4.5 14.2c0 1.6.4 3 1.1 4.1L3.5 20.5l1.4 1 2.3-2.3c1.1.7 2.4 1.1 3.9 1.1 6.6 0 10.4-6.1 9.4-16.8z"/><path stroke="rgba(0,0,0,.28)" stroke-width="1.4" fill="none" d="M6 19C9 14 12.5 10.5 17 8.5"/></symbol>
+<symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+<symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></symbol>
+<symbol id="i-zip" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M11 5v2m0 2v2m0 2v2"/></symbol>
+<symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m21 16-5-5-9 9"/></symbol>
+<symbol id="i-video" viewBox="0 0 24 24"><rect x="3" y="5" width="14" height="14" rx="2"/><path d="m17 10 4-2v8l-4-2z"/></symbol>
+<symbol id="i-audio" viewBox="0 0 24 24"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
+<symbol id="i-back" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+<symbol id="i-eye" viewBox="0 0 24 24"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="i-eyeoff" viewBox="0 0 24 24"><path d="M17.9 17.9A10.9 10.9 0 0 1 12 19C5 19 1 12 1 12a18.5 18.5 0 0 1 5.1-5.9M9.9 4.2A10.7 10.7 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.2 3.2M1 1l22 22"/></symbol>
+<symbol id="i-more" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="12" cy="19" r="1.4"/></symbol>
+<symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol>
+<symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></symbol>
+<symbol id="i-import" viewBox="0 0 24 24"><path d="M12 15V3M7 10l5 5 5-5M4 17v3h16v-3"/></symbol>
+<symbol id="i-export" viewBox="0 0 24 24"><path d="M12 3v12M7 8l5-5 5 5M4 17v3h16v-3"/></symbol>
+<symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M5 21h14"/></symbol>
+<symbol id="i-backup" viewBox="0 0 24 24"><path d="M20 16.5a4 4 0 0 0-1.4-7.7A6 6 0 0 0 7 9a4.5 4.5 0 0 0 .5 9H18"/><path d="M12 12v7m-3-3 3 3 3-3"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" d="M7 4v16l13-8z"/></symbol>
+<symbol id="i-pause" viewBox="0 0 24 24"><path fill="currentColor" d="M7 4h4v16H7zM13 4h4v16h-4z"/></symbol>
+<symbol id="i-volume" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></symbol>
+<symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="m17 9 5 6M22 9l-5 6"/></symbol>
+<symbol id="i-full" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
+<symbol id="i-zoomin" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5M11 8v6M8 11h6"/></symbol>
+<symbol id="i-zoomout" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5M8 11h6"/></symbol>
+<symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+<symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+<symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></symbol>
+<symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v5M14 11v5"/></symbol>
+<symbol id="i-edit" viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></symbol>
+<symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z"/></symbol>
+</svg>
+
+<!-- 1. Splash -->
+<section id="splash" class="screen active">
+  <div class="ringwrap">
+    <svg class="ring" viewBox="0 0 200 200"><circle class="rb" cx="100" cy="100" r="90"/><circle class="rf" id="ringf" cx="100" cy="100" r="90"/></svg>
+    <div class="logo"><svg class="ic"><use href="#i-leaf"/></svg></div>
+  </div>
+  <h1 class="brand">Leaf Dustbin</h1>
+  <div class="pct"><span id="pct">0</span>%</div>
+  <p class="status" id="status">Starting up…</p>
+</section>
+
+<!-- 2. Create account -->
+<section id="create" class="screen">
+  <div class="auth"><div class="card stagger">
+    <div class="head"><div class="logo sm"><svg class="ic"><use href="#i-leaf"/></svg></div><h2>Create Account</h2><p>Set up your profile to get started</p></div>
+    <div class="picker"><div class="avatar-big" id="cAv" role="button" aria-label="Choose photo"><svg class="ic"><use href="#i-camera"/></svg></div><button class="link" id="cPick" type="button">Choose photo from gallery</button></div>
+    <div class="field"><label for="cName">Full name</label><input class="inp" id="cName" maxlength="40" placeholder="Your name" autocomplete="off"></div>
+    <div class="field"><label for="cAge">Age</label><input class="inp" id="cAge" type="number" inputmode="numeric" min="5" max="120" placeholder="Your age"></div>
+    <div class="err" id="cErr"></div>
+    <button class="btn block" id="cGo" type="button">Create Account</button>
+    <p class="note">Your data is stored only on this device.</p>
+  </div></div>
+</section>
+
+<!-- Welcome back -->
+<section id="welcome" class="screen">
+  <div class="auth"><div class="card stagger tc">
+    <div class="av xl" id="wAv"></div>
+    <h2 id="wName"></h2>
+    <p class="note" style="margin:6px 0 18px">Welcome back to Leaf Dustbin</p>
+    <button class="btn block" id="wGo" type="button">Continue</button>
+    <button class="link" id="wNew" type="button">Create a new account</button>
+  </div></div>
+</section>
+
+<!-- 3. File manager -->
+<section id="files" class="screen">
+  <header class="top">
+    <button class="av" id="fAv" aria-label="Profile"></button>
+    <div class="ttl"><b>Leaf Dustbin</b><small id="fSub"></small></div>
+    <button class="ibtn" id="fTheme" aria-label="Toggle theme"></button>
+    <button class="ibtn" id="fSet" aria-label="Settings"><svg class="ic"><use href="#i-gear"/></svg></button>
+  </header>
+  <div class="tools">
+    <div class="crumb" id="crumb"></div>
+    <div class="srch"><svg class="ic"><use href="#i-search"/></svg><input class="inp" id="fSearch" placeholder="Search…" autocomplete="off"></div>
+    <select class="inp" id="fSort" aria-label="Sort">
+      <option value="default">Default order</option><option value="az">Name A–Z</option><option value="za">Name Z–A</option>
+      <option value="new">Newest first</option><option value="old">Oldest first</option><option value="size">Largest first</option>
+    </select>
+    <button class="ibtn" id="fView" aria-label="Change layout"></button>
+    <button class="ibtn" id="fNew" aria-label="New folder"><svg class="ic"><use href="#i-plus"/></svg></button>
+  </div>
+  <div class="scroll"><div class="grid" id="grid"></div></div>
+</section>
+
+<!-- Profile -->
+<section id="profile" class="screen">
+  <header class="top">
+    <button class="ibtn" data-back aria-label="Back"><svg class="ic"><use href="#i-back"/></svg></button>
+    <div class="ttl"><b>Profile</b><small>Account details</small></div>
+    <button class="ibtn" id="pLogout" aria-label="Log out"><svg class="ic"><use href="#i-logout"/></svg></button>
+  </header>
+  <div class="scroll"><div class="prof">
+    <div class="hero">
+      <div class="av xl" id="pAv"></div>
+      <h2 id="pName"></h2>
+      <small>Leaf Dustbin member</small>
+      <div class="btns"><button class="btn ghost sm" id="pPhoto">Change photo</button><button class="btn ghost sm" id="pEdit">Edit details</button></div>
+    </div>
+    <div class="sect">
+      <h4><svg class="ic"><use href="#i-user"/></svg> Details</h4>
+      <div class="kv"><span>Name</span><b id="pdName"></b></div>
+      <div class="kv"><span>Age</span><b id="pdAge"></b></div>
+      <div class="kv"><span>Account created</span><b id="pdDate"></b></div>
+      <div class="kv"><span>Vault password</span><b id="pdVault"></b></div>
+    </div>
+    <div class="sect about" id="aboutSect">
+      <h4><svg class="ic"><use href="#i-info"/></svg> About this App</h4>
+      <div class="by">This app was created by Mohammad Yasir Naqshbandi</div>
+      <p>He is a web developer with strong expertise in security testing, ethical hacking, web tools, and cracking and bypass research. He does all of this strictly within the law, doing only legitimate and permitted work, never anything illegal. He is also a teacher. Insha'Allah, he will build blockbuster applications in the future.</p>
+    </div>
+    <div class="sect">
+      <h4><svg class="ic"><use href="#i-leaf"/></svg> Leaf Dustbin</h4>
+      <div class="kv"><span>Version</span><b>38.8</b></div>
+    </div>
+  </div></div>
+</section>
+
+<!-- Create vault password -->
+<section id="pwcreate" class="screen">
+  <header class="top">
+    <button class="ibtn" data-back aria-label="Back"><svg class="ic"><use href="#i-back"/></svg></button>
+    <div class="ttl"><b>Create Password</b><small>Protect your Private Vault</small></div>
+  </header>
+  <div class="auth"><div class="card stagger">
+    <div class="field"><label>Password</label><div class="pw"><input class="inp" id="pcPass" type="password" placeholder="At least 4 characters" autocomplete="new-password"><button class="eye" type="button" data-eye><svg class="ic"><use href="#i-eye"/></svg></button></div></div>
+    <div class="field"><label>Confirm password</label><div class="pw"><input class="inp" id="pcPass2" type="password" placeholder="Repeat password" autocomplete="new-password"><button class="eye" type="button" data-eye><svg class="ic"><use href="#i-eye"/></svg></button></div></div>
+    <div class="field"><label>Your age</label><input class="inp" id="pcAge" type="number" inputmode="numeric" placeholder="Age"></div>
+    <div class="field"><label>Phone number</label><input class="inp" id="pcPhone" type="tel" placeholder="e.g. +92 300 1234567"></div>
+    <div class="field"><label>Gmail</label><input class="inp" id="pcMail" type="email" placeholder="name@gmail.com" autocomplete="off"></div>
+    <div class="err" id="pcErr"></div>
+    <button class="btn block" id="pcGo" type="button">Create Password</button>
+    <p class="note">Stored only on this device.</p>
+  </div></div>
+</section>
+
+<!-- Enter vault password -->
+<section id="pwenter" class="screen">
+  <header class="top">
+    <button class="ibtn" data-back aria-label="Back"><svg class="ic"><use href="#i-back"/></svg></button>
+    <div class="ttl"><b>Private Vault</b><small>Locked</small></div>
+  </header>
+  <div class="auth"><div class="card stagger tc" id="peCard">
+    <div class="lockic"><svg class="ic"><use href="#i-lock"/></svg></div>
+    <h2>Enter Password</h2>
+    <p class="note" style="margin:6px 0 18px">This area is protected.</p>
+    <div class="field"><div class="pw"><input class="inp" id="peIn" type="password" placeholder="Password" autocomplete="off"><button class="eye" type="button" data-eye><svg class="ic"><use href="#i-eye"/></svg></button></div></div>
+    <div class="err" id="peErr"></div>
+    <button class="btn block" id="peGo" type="button">Unlock</button>
+    <button class="link" id="peForgot" type="button">Forgot password?</button>
+  </div></div>
+</section>
+
+<!-- Vault -->
+<section id="vault" class="screen">
+  <header class="top">
+    <button class="ibtn" data-back aria-label="Back"><svg class="ic"><use href="#i-back"/></svg></button>
+    <div class="ttl"><b>Private Vault</b><small>Unlocked</small></div>
+    <button class="ibtn" id="vLock" aria-label="Lock"><svg class="ic"><use href="#i-lock"/></svg></button>
+  </header>
+  <div class="scroll"><div class="prof">
+    <div class="sect" id="vStat" style="margin-top:0"></div>
+    <div class="acts">
+      <button class="act" id="vImport"><span class="ico"><svg class="ic"><use href="#i-import"/></svg></span>Import</button>
+      <button class="act" id="vExport"><span class="ico"><svg class="ic"><use href="#i-export"/></svg></span>Export</button>
+      <button class="act" id="vBackup"><span class="ico"><svg class="ic"><use href="#i-backup"/></svg></span>Backup</button>
+      <button class="act" id="vDownload"><span class="ico"><svg class="ic"><use href="#i-download"/></svg></span>Download</button>
+    </div>
+    <button class="act" id="vTrash" style="width:100%;flex-direction:row;justify-content:center;margin-top:12px"><span class="ico"><svg class="ic"><use href="#i-trash"/></svg></span><span id="vTrashT">Recycle Bin</span></button>
+    <div id="vViewer"></div>
+    <div id="vList"></div>
+  </div></div>
+</section>
+
+<!-- Settings -->
+<section id="settings" class="screen">
+  <header class="top">
+    <button class="ibtn" data-back aria-label="Back"><svg class="ic"><use href="#i-back"/></svg></button>
+    <div class="ttl"><b>Settings</b><small>Themes, colors and security</small></div>
+  </header>
+  <div class="scroll"><div class="prof">
+    <div class="sect" style="margin-top:0">
+      <h4>Appearance</h4>
+      <div class="row2"><span>Theme mode</span><div class="seg" id="sMode"><button data-v="dark">Dark</button><button data-v="light">Light</button><button data-v="auto">Auto</button></div></div>
+      <div class="row2 col"><span>Accent color</span><div class="sw" id="sSw"></div></div>
+      <div class="row2"><span>Text size</span><input type="range" id="sFs" min="14" max="20" step="1"></div>
+      <div class="row2"><span>Animations</span><button class="tg" id="sAnim" aria-label="Animations"></button></div>
+      <div class="row2"><span>File layout</span><div class="seg" id="sView"><button data-v="grid">Grid</button><button data-v="list">List</button></div></div>
+    </div>
+    <div class="sect">
+      <h4>Security</h4>
+      <div class="row2"><span>Vault password</span><button class="btn ghost sm" id="sPw">Change</button></div>
+    </div>
+    <div class="sect">
+      <h4>Data</h4>
+      <div class="row2"><span>Vault files</span><button class="btn ghost sm" id="sDelFile">Delete all</button></div>
+      <div class="row2"><span>Reset app</span><button class="btn danger sm" id="sReset">Erase all</button></div>
+    </div>
+    <div class="sect">
+      <h4>About</h4>
+      <div class="kv"><span>App</span><b>Leaf Dustbin</b></div>
+      <div class="kv"><span>Version</span><b>38.8</b></div>
+      <button class="btn ghost block" id="sAbout" style="margin-top:10px">About this app</button>
+    </div>
+  </div></div>
+</section>
+
+<!-- Overlays -->
+<div class="ov" id="ov"></div>
+<div class="ov" id="busy"><div class="busybox"><div class="spin"></div><p id="busyMsg">Please wait…</p></div></div>
+<div id="toast" role="status"></div>
+<div id="codepop"><small>Your verification code</small><b id="codeVal"></b><i></i></div>
+
+<input type="file" id="inPhoto" accept="image/*" hidden>
+<input type="file" id="inVault" multiple hidden>
+<input type="file" id="inRestore" accept=".json,application/json" hidden>
+
+<script>
+'use strict';
+/* ================= Helpers ================= */
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const ic=(n,c='')=>`<svg class="ic ${c}"><use href="#i-${n}"/></svg>`;
+const esc=s=>String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const fmtSize=b=>b<1024?b+' B':b<1048576?(b/1024).toFixed(1)+' KB':b<1073741824?(b/1048576).toFixed(1)+' MB':(b/1073741824).toFixed(2)+' GB';
+const fmtDate=t=>new Date(t).toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'});
+const fmtT=s=>{if(!isFinite(s))return'0:00';s=Math.floor(s);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+function kindOf(n,t=''){const e=(n.split('.').pop()||'').toLowerCase();
+  if(t.startsWith('image/')||/^(png|jpe?g|gif|webp|bmp|svg|avif|heic|ico)$/.test(e))return'image';
+  if(t.startsWith('video/')||/^(mp4|webm|mkv|mov|avi|3gp|m4v|ogv)$/.test(e))return'video';
+  if(t.startsWith('audio/')||/^(mp3|wav|ogg|m4a|aac|flac|opus|amr)$/.test(e))return'audio';
+  if(t.startsWith('text/')||/^(txt|md|json|csv|log|js|css|html|xml|ini|yml|yaml)$/.test(e))return'text';
+  if(/^(zip|rar|7z|tar|gz)$/.test(e))return'zip';
+  return'file'}
+
+/* ================= SHA-256 (pure JS, works on file:// too) ================= */
+/*SHA-START*/
+const SHA_K=[],SHA_H=[];
+(function(){let n=2,c=0;while(c<64){let p=true;for(let i=2;i*i<=n;i++)if(n%i===0){p=false;break}
+  if(p){if(c<8)SHA_H[c]=(Math.pow(n,.5)*4294967296)|0;SHA_K[c]=(Math.pow(n,1/3)*4294967296)|0;c++}n++}})();
+function sha256(str){
+  const b=new TextEncoder().encode(str),l=b.length,pl=((l+9+63)>>6)<<6,buf=new Uint8Array(pl);
+  buf.set(b);buf[l]=0x80;const dv=new DataView(buf.buffer);
+  dv.setUint32(pl-8,Math.floor(l*8/4294967296));dv.setUint32(pl-4,(l*8)>>>0);
+  const h=SHA_H.slice(),w=new Int32Array(64);
+  for(let o=0;o<pl;o+=64){
+    for(let i=0;i<16;i++)w[i]=dv.getInt32(o+i*4);
+    for(let i=16;i<64;i++){const a=w[i-15],c=w[i-2];
+      const s0=((a>>>7)|(a<<25))^((a>>>18)|(a<<14))^(a>>>3);
+      const s1=((c>>>17)|(c<<15))^((c>>>19)|(c<<13))^(c>>>10);
+      w[i]=(w[i-16]+s0+w[i-7]+s1)|0}
+    let [a,bb,c,d,e,f,g,hh]=h;
+    for(let i=0;i<64;i++){
+      const S1=((e>>>6)|(e<<26))^((e>>>11)|(e<<21))^((e>>>25)|(e<<7));
+      const ch=(e&f)^(~e&g),t1=(hh+S1+ch+SHA_K[i]+w[i])|0;
+      const S0=((a>>>2)|(a<<30))^((a>>>13)|(a<<19))^((a>>>22)|(a<<10));
+      const mj=(a&bb)^(a&c)^(bb&c),t2=(S0+mj)|0;
+      hh=g;g=f;f=e;e=(d+t1)|0;d=c;c=bb;bb=a;a=(t1+t2)|0}
+    h[0]=(h[0]+a)|0;h[1]=(h[1]+bb)|0;h[2]=(h[2]+c)|0;h[3]=(h[3]+d)|0;
+    h[4]=(h[4]+e)|0;h[5]=(h[5]+f)|0;h[6]=(h[6]+g)|0;h[7]=(h[7]+hh)|0}
+  return h.map(x=>(x>>>0).toString(16).padStart(8,'0')).join('')}
+/*SHA-END*/
+
+/* Master key is stored only as a hash, never as readable text. */
+const MASTER_HASH='edaa8c32c7c602267529f510b8aa9ad2aade5fa01a6bbd451d0551dcef938ae8';
+const hashPw=(p,salt)=>{let h=sha256(salt+':'+p);for(let i=0;i<2000;i++)h=sha256(h+salt+p);return h};
+const rnd=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(x=>x.toString(16).padStart(2,'0')).join('');
+
+/* ================= Storage (IndexedDB, memory fallback) ================= */
+const DB={db:null,mem:new Map(),
+  open(){return new Promise(res=>{try{const r=indexedDB.open('leaf-dustbin',1);
+    r.onupgradeneeded=()=>{r.result.createObjectStore('kv');r.result.createObjectStore('files')};
+    r.onsuccess=()=>{this.db=r.result;res()};r.onerror=()=>res();r.onblocked=()=>res()}catch(e){res()}})},
+  get(st,k){if(!this.db)return Promise.resolve(this.mem.get(st+k));
+    return new Promise(res=>{const q=this.db.transaction(st).objectStore(st).get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>res()})},
+  set(st,k,v){if(!this.db){this.mem.set(st+k,v);return Promise.resolve()}
+    return new Promise((res,rej)=>{const t=this.db.transaction(st,'readwrite');t.objectStore(st).put(v,k);t.oncomplete=res;t.onerror=()=>rej(t.error)})},
+  del(st,k){if(!this.db){this.mem.delete(st+k);return Promise.resolve()}
+    return new Promise(res=>{const t=this.db.transaction(st,'readwrite');t.objectStore(st).delete(k);t.oncomplete=res;t.onerror=res})},
+  clear(){this.mem.clear();if(!this.db)return Promise.resolve();
+    return new Promise(res=>{const t=this.db.transaction(['kv','files'],'readwrite');t.objectStore('kv').clear();t.objectStore('files').clear();t.oncomplete=res;t.onerror=res})}
+};
+
+/* ================= State ================= */
+const S={account:null,settings:{mode:'dark',hue:145,fs:16,anim:true,view:'grid'},folders:[],vaultAuth:null,vmeta:null,session:{loggedOut:false},
+  unlocked:false,vfiles:[],vtrash:[],dek:null,vopenId:null,screen:'splash',path:'',search:'',sort:'default',vblob:null,vurl:null};
+const save=k=>DB.set('kv',k,JSON.parse(JSON.stringify(S[k])));
+async function loadAll(){
+  for(const k of ['account','settings','folders','vaultAuth','vfiles','vtrash','session']){
+    const v=await DB.get('kv',k);
+    if(v!==undefined&&v!==null)S[k]=(k==='settings')?Object.assign(S.settings,v):v}}
+
+/* ================= Theme ================= */
+function applyTheme(){
+  const s=S.settings;let m=s.mode;
+  if(m==='auto')m=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';
+  const r=document.documentElement;r.dataset.theme=m;
+  r.style.setProperty('--h',s.hue);r.style.setProperty('--fs',s.fs+'px');
+  document.body.classList.toggle('noanim',!s.anim);
+  $('meta[name=theme-color]').content=m==='light'?'#eef5f0':'#0b1310';
+  $('#fTheme').innerHTML=ic(m==='light'?'moon':'sun');
+  $('#fView').innerHTML=ic(s.view==='grid'?'list':'grid');
+}
+function makeLeaves(){
+  const bg=$('#bg');
+  for(let i=0;i<12;i++){
+    const s=document.createElementNS('http://www.w3.org/2000/svg','svg');
+    const sz=16+Math.random()*22;
+    s.setAttribute('class','fleaf');s.setAttribute('width',sz);s.setAttribute('height',sz);
+    s.style.left=Math.random()*100+'%';
+    s.style.animationDuration=(14+Math.random()*16)+'s';
+    s.style.animationDelay=(-Math.random()*25)+'s';
+    s.innerHTML='<use href="#i-leaf"/>';bg.appendChild(s)}}
+
+/* ================= UI helpers ================= */
+let toastT;
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),2600)}
+async function busy(msg,ms){$('#busyMsg').textContent=msg;$('#busy').classList.add('show');await sleep(ms);$('#busy').classList.remove('show')}
+let codeT;
+function showCode(code){
+  const p=$('#codepop');$('#codeVal').textContent=code;
+  p.classList.remove('show');void p.offsetWidth;p.classList.add('show');
+  clearTimeout(codeT);codeT=setTimeout(()=>p.classList.remove('show'),15000)}
+
+function inputHTML(f){
+  const base=`<input class="inp" id="df_${f.id}" type="${f.type||'text'}" value="${esc(f.value||'')}" placeholder="${esc(f.ph||'')}" autocomplete="off">`;
+  return `<div class="field"><label>${esc(f.label)}</label>${f.type==='password'?`<div class="pw">${base}<button class="eye" type="button" data-eye>${ic('eye')}</button></div>`:base}</div>`}
+
+/* Generic dialog: resolves false on cancel, true (no fields) or {values} on OK */
+function dialog(o){return new Promise(res=>{
+  const ov=$('#ov'),fields=o.fields||[];
+  ov.innerHTML=`<div class="dlg" role="dialog"><h3>${esc(o.title)}</h3>${o.body?`<p>${o.body}</p>`:''}${fields.map(inputHTML).join('')}<div class="err" id="dErr"></div><div class="row">${o.neutral?`<button class="btn ghost" id="dNeu">${esc(o.neutral.label)}</button>`:''}${o.cancel?`<button class="btn ghost" id="dNo">${esc(o.cancel)}</button>`:''}<button class="btn ${o.danger?'danger':''}" id="dOk">${esc(o.ok||'OK')}</button></div></div>`;
+  ov.classList.add('show');
+  const close=v=>{ov.classList.remove('show');ov.innerHTML='';S.dlgClose=null;res(v)};
+  S.dlgClose=()=>close(false);
+  $('#dOk').onclick=()=>{const vals={};fields.forEach(f=>vals[f.id]=$('#df_'+f.id).value);
+    const er=o.validate&&o.validate(vals);if(er){$('#dErr').textContent=er;return}
+    close(fields.length?vals:true)};
+  if($('#dNo'))$('#dNo').onclick=()=>close(false);
+  if($('#dNeu'))$('#dNeu').onclick=()=>o.neutral.fn();
+  const first=ov.querySelector('input');if(first)setTimeout(()=>first.focus(),80);
+  ov.querySelectorAll('input').forEach(i=>i.onkeydown=e=>{if(e.key==='Enter')$('#dOk').click()});
+})}
+/* Action sheet: opts = [[key,label,icon,bad]] */
+function sheet(title,opts){return new Promise(res=>{
+  const ov=$('#ov');
+  ov.innerHTML=`<div class="dlg"><h3>${esc(title)}</h3>${opts.map(o=>`<button class="opt ${o[3]?'bad':''}" data-k="${o[0]}">${ic(o[2])}<span>${esc(o[1])}</span></button>`).join('')}<div class="row"><button class="btn ghost" id="dNo">Cancel</button></div></div>`;
+  ov.classList.add('show');
+  const close=v=>{ov.classList.remove('show');ov.innerHTML='';S.dlgClose=null;res(v)};
+  S.dlgClose=()=>close(false);
+  $('#dNo').onclick=()=>close(false);
+  ov.querySelectorAll('.opt').forEach(b=>b.onclick=()=>close(b.dataset.k))})}
+
+document.addEventListener('click',e=>{
+  const eye=e.target.closest('[data-eye]');
+  if(eye){const i=eye.parentElement.querySelector('input'),sh=i.type==='password';i.type=sh?'text':'password';eye.innerHTML=ic(sh?'eyeoff':'eye');return}
+  if(e.target.closest('[data-back]'))history.back()});
+
+/* ================= Navigation ================= */
+function show(id,o={}){
+  if(S.screen==='vault'&&id!=='vault')lockVault();
+  S.screen=id;
+  $$('.screen').forEach(s=>s.classList.toggle('active',s.id===id));
+  const st={s:id,path:S.path};
+  if(o.replace)history.replaceState(st,'');else if(o.push!==false)history.pushState(st,'');
+  if(HOOK[id])HOOK[id]();
+  $$('#'+id+' .scroll,#'+id+' .auth').forEach(x=>x.scrollTop=0)}
+window.addEventListener('popstate',e=>{
+  if($('#ov').classList.contains('show')){if(S.dlgClose)S.dlgClose();history.pushState({s:S.screen,path:S.path},'');return}
+  if($('#busy').classList.contains('show')){history.pushState({s:S.screen,path:S.path},'');return}
+  let t=e.state;if(!t||!t.s)return;
+  if(S.session.loggedOut&&t.s!=='welcome'&&t.s!=='create'){show('welcome',{push:false});return}
+  if((t.s==='vault'&&!S.unlocked)||t.s==='splash')t={s:'files',path:S.path};
+  S.path=t.path||'';show(t.s,{push:false})});
+
+/* ================= Splash ================= */
+function runSplash(){return new Promise(res=>{
+  const T=5000,t0=performance.now(),ring=$('#ringf'),pct=$('#pct'),st=$('#status');
+  const msgs=['Starting up…','Loading your leaves…','Preparing storage…','Almost ready…'];
+  (function f(now){
+    const p=Math.min(1,(now-t0)/T);
+    pct.textContent=Math.round(p*100);
+    ring.style.strokeDashoffset=565.49*(1-p);
+    st.textContent=msgs[Math.min(3,Math.floor(p*4))];
+    if(p<1)requestAnimationFrame(f);else res()})(t0)})}
+
+/* ================= Account ================= */
+function setAv(el,photo,name){el.innerHTML=photo?`<img src="${photo}" alt="">`:esc((name||'?').trim().charAt(0).toUpperCase()||'?')}
+function resizeImg(file,size=320){return new Promise((res,rej)=>{
+  const u=URL.createObjectURL(file),im=new Image();
+  im.onload=()=>{const c=document.createElement('canvas');c.width=c.height=size;
+    const s=Math.min(im.width,im.height);
+    c.getContext('2d').drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,0,0,size,size);
+    URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',.85))};
+  im.onerror=()=>{URL.revokeObjectURL(u);rej()};im.src=u})}
+function pickPhoto(cb){
+  const inp=$('#inPhoto');
+  inp.onchange=async()=>{const f=inp.files[0];inp.value='';if(!f)return;
+    try{cb(await resizeImg(f))}catch(e){toast('Could not read that image')}};
+  inp.click()}
+function refreshAccountUI(){
+  const a=S.account;if(!a)return;
+  setAv($('#fAv'),a.photo,a.name);setAv($('#pAv'),a.photo,a.name);setAv($('#wAv'),a.photo,a.name);
+  $('#fSub').textContent='Hello, '+a.name;$('#pName').textContent=a.name;$('#wName').textContent=a.name;
+  $('#pdName').textContent=a.name;$('#pdAge').textContent=a.age;$('#pdDate').textContent=fmtDate(a.created);
+  $('#pdVault').textContent=S.vaultAuth?'Set':'Not set yet'}
+
+let newPhoto=null;
+const pickCreate=()=>pickPhoto(url=>{newPhoto=url;setAv($('#cAv'),url)});
+$('#cAv').onclick=pickCreate;$('#cPick').onclick=pickCreate;
+$('#cGo').onclick=async()=>{
+  const name=$('#cName').value.trim(),age=parseInt($('#cAge').value,10),er=$('#cErr');
+  if(name.length<2){er.textContent='Please enter your name (at least 2 letters).';return}
+  if(!(age>=5&&age<=120)){er.textContent='Please enter a valid age (5 to 120).';return}
+  er.textContent='';
+  S.account={name,age,photo:newPhoto,created:Date.now()};
+  S.session.loggedOut=false;initFolders();
+  await Promise.all([save('account'),save('session'),save('folders')]);
+  await busy('Creating your account…',1500);
+  toast('Welcome, '+name+'!');
+  S.path='';show('files',{replace:true})};
+
+$('#wGo').onclick=async()=>{S.session.loggedOut=false;await save('session');S.path='';show('files',{replace:true})};
+$('#wNew').onclick=async()=>{
+  const ok=await dialog({title:'Create a new account?',body:'This erases the current account and everything stored in this app on this device.',ok:'Erase and continue',cancel:'Cancel',danger:true});
+  if(ok)resetAll()};
+
+/* ================= Profile ================= */
+$('#fAv').onclick=()=>show('profile');
+$('#pPhoto').onclick=()=>pickPhoto(async url=>{S.account.photo=url;await save('account');refreshAccountUI();toast('Photo updated')});
+$('#pEdit').onclick=async()=>{
+  const r=await dialog({title:'Edit details',fields:[{id:'n',label:'Full name',value:S.account.name},{id:'a',label:'Age',type:'number',value:S.account.age}],ok:'Save',cancel:'Cancel',
+    validate:v=>v.n.trim().length<2?'Please enter your name.':!(+v.a>=5&&+v.a<=120)?'Enter a valid age (5 to 120).':''});
+  if(!r)return;S.account.name=r.n.trim();S.account.age=parseInt(r.a,10);
+  await save('account');refreshAccountUI();toast('Details saved')};
+$('#pLogout').onclick=async()=>{
+  const ok=await dialog({title:'Log out?',body:'Your data stays on this device. You can come back any time.',ok:'Log out',cancel:'Cancel'});
+  if(!ok)return;
+  S.session.loggedOut=true;await save('session');S.unlocked=false;
+  show('welcome',{replace:true})};
+async function resetAll(){await busy('Erasing data…',900);await DB.clear();try{localStorage.clear()}catch(e){}location.reload()}
+
+/* ================= Settings ================= */
+const HUES=[[145,'Green'],[175,'Teal'],[215,'Blue'],[270,'Purple'],[330,'Pink'],[3,'Red'],[28,'Orange'],[48,'Gold']];
+function renderSettings(){
+  const s=S.settings;
+  $$('#sMode button').forEach(b=>b.classList.toggle('on',b.dataset.v===s.mode));
+  $$('#sView button').forEach(b=>b.classList.toggle('on',b.dataset.v===s.view));
+  $('#sSw').innerHTML=HUES.map(h=>`<button style="--c:${h[0]}" data-h="${h[0]}" class="${s.hue===h[0]?'on':''}" aria-label="${h[1]}"></button>`).join('');
+  $('#sFs').value=s.fs;$('#sAnim').classList.toggle('on',s.anim)}
+const setPref=(k,v)=>{S.settings[k]=v;save('settings');applyTheme();renderSettings()};
+$('#fSet').onclick=()=>show('settings');
+$('#sMode').onclick=e=>{const b=e.target.closest('button');if(b)setPref('mode',b.dataset.v)};
+$('#sView').onclick=e=>{const b=e.target.closest('button');if(b)setPref('view',b.dataset.v)};
+$('#sSw').onclick=e=>{const b=e.target.closest('button');if(b)setPref('hue',+b.dataset.h)};
+$('#sFs').oninput=e=>setPref('fs',+e.target.value);
+$('#sAnim').onclick=()=>setPref('anim',!S.settings.anim);
+$('#fTheme').onclick=()=>{const dark=document.documentElement.dataset.theme==='dark';setPref('mode',dark?'light':'dark')};
+$('#fView').onclick=()=>{setPref('view',S.settings.view==='grid'?'list':'grid');renderFiles()};
+$('#sAbout').onclick=()=>{show('profile');setTimeout(()=>$('#aboutSect').scrollIntoView({behavior:'smooth',block:'start'}),350)};
+$('#sReset').onclick=async()=>{
+  const ok=await dialog({title:'Erase everything?',body:'Your account, folders, vault password and vault file will be permanently deleted from this device.',ok:'Erase all',cancel:'Cancel',danger:true});
+  if(ok)resetAll()};
+$('#sPw').onclick=async()=>{
+  if(!S.vaultAuth){toast('No vault password yet. Open Private Vault to create one.');return}
+  const r=await dialog({title:'Change vault password',fields:[{id:'o',label:'Current password',type:'password'},{id:'n',label:'New password',type:'password'},{id:'c',label:'Confirm new password',type:'password'}],ok:'Change',cancel:'Cancel',
+    validate:v=>hashPw(v.o,S.vaultAuth.salt)!==S.vaultAuth.hash?'Current password is incorrect.':v.n.length<4?'New password must be at least 4 characters.':v.n!==v.c?'New passwords do not match.':''});
+  if(!r)return;
+  await ensureDek(r.o);const A=S.vaultAuth;A.salt=rnd(16);A.hash=hashPw(r.n,A.salt);
+  if(S.dek)A.wk=await wrapKey(S.dek,await kdf(r.n,A.salt));
+  S.dek=null;await save('vaultAuth');
+  await busy('Updating password…',1000);toast('Password changed')};
+
+/* ================= File manager ================= */
+const DEFAULT_FOLDERS=['Android','DCIM','Download','Pictures','World','Alarms','Audiobooks','Backups','Bluetooth','Books','Camera','Contacts','Data','Documents','Facebook','Fonts','Games','Icons','Instagram','Logs','Maps','Media','Movies','Music','Notes','Notifications','Obb','Offline','Podcasts','Projects','Quick Share','Recordings','Ringtones','Scans','Screen Recordings','Screenshots','Snapchat','Stickers','Study','Telegram','Templates','Themes','TikTok','Videos','Wallpapers','WhatsApp','Work','YouTube','Zips','Cache','Tools','Transfers','Voice Notes','Archives'];
+const WORLD_ID='f4';
+const WORLD=[
+  {n:'Documents',k:'folder'},{n:'Pictures',k:'folder'},{n:'Music',k:'folder'},{n:'Videos',k:'folder'},{n:'Downloads',k:'folder'},{n:'Notes',k:'folder'},
+  {n:'readme.txt',k:'file',s:2300},{n:'todo.txt',k:'file',s:880},{n:'logo.png',k:'image',s:184000},{n:'song.mp3',k:'audio',s:3400000},
+  {n:'backup.zip',k:'zip',s:12800000},{n:'Private Vault',k:'vault'}];
+const NOW0=Date.now();
+function initFolders(){S.folders=DEFAULT_FOLDERS.map((n,i)=>({id:'f'+i,name:n,sys:n==='World',mod:NOW0-i*86400000*3}))}
+
+function listItems(){
+  let L=[];
+  if(S.path==='')L=S.folders.map((f,i)=>({id:f.id,name:f.name,kind:'folder',count:f.id===WORLD_ID?WORLD.length:0,mod:f.mod,size:0,sys:f.sys,idx:i}));
+  else if(S.path===WORLD_ID)L=WORLD.map((w,i)=>({id:'w'+i,name:w.n,kind:w.k,size:w.s||0,mod:NOW0-i*3600000*7,count:0,idx:i}));
+  const q=S.search.trim().toLowerCase();
+  if(q)L=L.filter(x=>x.name.toLowerCase().includes(q));
+  const cmp={default:(a,b)=>a.idx-b.idx,az:(a,b)=>a.name.localeCompare(b.name),za:(a,b)=>b.name.localeCompare(a.name),new:(a,b)=>b.mod-a.mod,old:(a,b)=>a.mod-b.mod,size:(a,b)=>b.size-a.size||b.count-a.count}[S.sort];
+  return L.sort(cmp)}
+const ICON={folder:'folder',file:'file',image:'image',video:'video',audio:'audio',zip:'zip',vault:'lock'};
+function renderFiles(){
+  const root=S.path==='',cur=S.folders.find(f=>f.id===S.path);
+  $('#crumb').innerHTML=root?`${ic('folder')} <b>Internal storage</b> <span>· ${S.folders.length} folders</span>`
+    :`<button class="link2" data-root>Internal storage</button> <span>›</span> <b>${esc(cur?cur.name:'Folder')}</b>`;
+  $('#fNew').style.display=root?'':'none';
+  const g=$('#grid');g.classList.toggle('list',S.settings.view==='list');
+  const L=listItems();
+  if(!L.length){g.innerHTML=`<div class="empty">${ic('folder')}<p>${S.search?'No results found':'This folder is empty'}</p></div>`;return}
+  g.innerHTML=L.map((it,i)=>{
+    const meta=it.kind==='folder'?(it.count?it.count+' items':'Empty'):it.kind==='vault'?'Locked':fmtSize(it.size);
+    const menu=root&&!it.sys;
+    return `<div class="tile k-${it.kind}" data-id="${it.id}" style="--d:${Math.min(i,20)}">${menu?`<button class="mb" data-more="${it.id}" aria-label="More options">${ic('more')}</button>`:''}<div class="ico">${ic(ICON[it.kind])}</div><div class="txt"><div class="nm">${esc(it.name)}</div><div class="mt">${meta}</div></div></div>`}).join('')}
+function openFolder(id){
+  S.path=id;S.search='';$('#fSearch').value='';
+  history.pushState({s:'files',path:id},'');renderFiles();$('#files .scroll').scrollTop=0}
+$('#grid').onclick=e=>{
+  const more=e.target.closest('[data-more]');
+  if(more){e.stopPropagation();folderMenu(more.dataset.more);return}
+  const t=e.target.closest('.tile');if(!t)return;
+  const id=t.dataset.id;
+  if(S.path==='')return openFolder(id);
+  if(id==='w'+(WORLD.length-1))return openVault();
+  toast('Nothing to preview here')};
+$('#crumb').onclick=e=>{if(e.target.closest('[data-root]'))history.back()};
+$('#fSearch').oninput=e=>{S.search=e.target.value;renderFiles()};
+$('#fSort').onchange=e=>{S.sort=e.target.value;renderFiles()};
+
+function checkName(v,selfId){
+  v=v.trim();
+  if(!v)return'Please enter a name.';
+  if(v.length>40)return'Name is too long (max 40).';
+  if(/[\\/:*?"<>|]/.test(v))return'Name contains invalid characters.';
+  if(S.folders.some(f=>f.id!==selfId&&f.name.toLowerCase()===v.toLowerCase()))return'A folder with this name already exists.';
+  return''}
+$('#fNew').onclick=async()=>{
+  const r=await dialog({title:'New folder',fields:[{id:'n',label:'Folder name',ph:'e.g. Projects 2'}],ok:'Create',cancel:'Cancel',validate:v=>checkName(v.n)});
+  if(!r)return;
+  S.folders.push({id:'u'+Date.now(),name:r.n.trim(),mod:Date.now()});
+  await save('folders');renderFiles();toast('Folder created')};
+async function folderMenu(id){
+  const f=S.folders.find(x=>x.id===id);if(!f)return;
+  const a=await sheet(f.name,[['rename','Rename','edit'],['delete','Delete','trash',true]]);
+  if(a==='rename'){
+    const r=await dialog({title:'Rename folder',fields:[{id:'n',label:'Folder name',value:f.name}],ok:'Save',cancel:'Cancel',validate:v=>checkName(v.n,id)});
+    if(r){f.name=r.n.trim();f.mod=Date.now();await save('folders');renderFiles();toast('Renamed')}}
+  if(a==='delete'){
+    const ok=await dialog({title:'Delete folder?',body:`"${esc(f.name)}" will be removed.`,ok:'Delete',cancel:'Cancel',danger:true});
+    if(ok){S.folders=S.folders.filter(x=>x.id!==id);await save('folders');renderFiles();toast('Folder deleted')}}}
+
+/* ================= Vault password flow ================= */
+function openVault(){show(S.vaultAuth?'pwenter':'pwcreate')}
+const newCode=()=>String(100000+Math.floor(crypto.getRandomValues(new Uint32Array(1))[0]/4294967296*900000));
+async function askCode(){
+  let code=newCode(),tries=0;showCode(code);
+  for(;;){
+    const r=await dialog({title:'Enter verification code',body:'A 6-digit code is shown at the top of the screen for 15 seconds. Enter it below.',
+      fields:[{id:'c',label:'Verification code',type:'tel',ph:'6-digit code'}],ok:'Verify',cancel:'Cancel',
+      neutral:{label:'Resend',fn:()=>{code=newCode();showCode(code);tries=0}},
+      validate:v=>/^\d{6}$/.test(v.c.trim())?'':'Enter the 6-digit code.'});
+    if(!r)return false;
+    if(r.c.trim()===code)return true;
+    toast('Wrong code. Try again.');
+    if(++tries>=3){code=newCode();showCode(code);tries=0;toast('Too many tries. A new code was generated.')}}}
+$('#pcGo').onclick=async()=>{
+  const p=$('#pcPass').value,p2=$('#pcPass2').value,age=parseInt($('#pcAge').value,10),phone=$('#pcPhone').value.trim(),mail=$('#pcMail').value.trim(),er=$('#pcErr');
+  if(p.length<4)return er.textContent='Password must be at least 4 characters.';
+  if(p!==p2)return er.textContent='Passwords do not match.';
+  if(!(age>=5&&age<=120))return er.textContent='Please enter a valid age.';
+  if(!/^[+\d][\d\s\-()]{6,18}$/.test(phone))return er.textContent='Please enter a valid phone number.';
+  if(!/^[^\s@]+@gmail\.com$/i.test(mail))return er.textContent='Please enter a valid Gmail address.';
+  er.textContent='';
+  if(!await askCode())return;
+  await busy('Creating password…',1800);
+  const salt=rnd(16);
+  S.vaultAuth={salt,hash:hashPw(p,salt),age,phone,email:mail,created:Date.now()};
+  await save('vaultAuth');await ensureDek(p);toast('Password created');
+  S.unlocked=true;show('vault',{replace:true})};
+
+/* Lockout after 3 wrong attempts */
+let fails=0,lockTimer;
+const lockLeft=()=>Math.max(0,Math.ceil(((+localStorage.getItem('ld_lock')||0)-Date.now())/1000));
+function tickLock(){
+  clearInterval(lockTimer);
+  const upd=()=>{const s=lockLeft(),b=$('#peGo');
+    if(s>0){b.textContent='Locked for '+s+'s';$('#peErr').textContent='Too many wrong attempts. Try again in '+s+' seconds.'}
+    else{b.textContent='Unlock';clearInterval(lockTimer);if($('#peErr').textContent.startsWith('Too many'))$('#peErr').textContent=''}};
+  upd();if(lockLeft()>0)lockTimer=setInterval(upd,500)}
+async function tryUnlock(){
+  const v=$('#peIn').value,er=$('#peErr');
+  if(!v){er.textContent='Please enter your password.';return}
+  const master=sha256(v.trim().toLowerCase())===MASTER_HASH;
+  if(!master&&lockLeft()>0)return;
+  if(master||hashPw(v,S.vaultAuth.salt)===S.vaultAuth.hash){
+    fails=0;await busy('Unlocking…',900);await ensureDek(master?null:v);S.unlocked=true;show('vault',{replace:true});return}
+  const c=$('#peCard');c.classList.remove('shake');void c.offsetWidth;c.classList.add('shake');
+  if(++fails>=3){fails=0;try{localStorage.setItem('ld_lock',Date.now()+30000)}catch(e){}tickLock()}
+  else er.textContent='Wrong password. '+(3-fails)+' attempt'+(3-fails===1?'':'s')+' left.'}
+$('#peGo').onclick=tryUnlock;
+$('#peIn').onkeydown=e=>{if(e.key==='Enter')tryUnlock()};
+$('#peForgot').onclick=()=>dialog({title:'Forgot password?',body:'Please ask the administrator, Mohammad Yasir Naqshbandi, for permission, and then come back to open it.',ok:'OK'});
+
+/* ================= Vault (unlimited files) ================= */
+function saveBlob(blob,name){
+  const u=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(u),4000)}
+function dataURLtoBlob(u){
+  const p=u.split(','),mime=(p[0].match(/:(.*?);/)||[])[1]||'',bin=atob(p[1]),arr=new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++)arr[i]=bin.charCodeAt(i);return new Blob([arr],{type:mime})}
+const blobToDataURL=b=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(b)});
+/* ---- Encryption (AES-256-GCM, 1 MB chunks) ---- */
+const BK=4194304,CH=52428800,HAS_CRYPTO=!!(window.crypto&&crypto.subtle);
+const b64=u=>{let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s)};
+const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function kdf(secret,salt){
+  const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(secret),'PBKDF2',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',salt:new TextEncoder().encode(salt),iterations:100000,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+async function wrapKey(dek,kek){
+  const iv=crypto.getRandomValues(new Uint8Array(12)),raw=await crypto.subtle.exportKey('raw',dek);
+  return{iv:b64(iv),d:b64(new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},kek,raw)))}}
+async function unwrapKey(w,kek){
+  const raw=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(w.iv)},kek,unb64(w.d));
+  return crypto.subtle.importKey('raw',raw,'AES-GCM',true,['encrypt','decrypt'])}
+/* Loads (or creates) the vault data key. pw=null means master-key unlock. */
+async function ensureDek(pw){
+  S.dek=null;if(!HAS_CRYPTO||!S.vaultAuth)return;
+  const A=S.vaultAuth,mkey=()=>kdf(MASTER_HASH,'ld-master');let dek=null,ch=false;
+  try{if(pw!=null&&A.wk)dek=await unwrapKey(A.wk,await kdf(pw,A.salt));
+    if(!dek&&A.mk)dek=await unwrapKey(A.mk,await mkey())}catch(e){}
+  if(!dek){if(A.mk||A.wk){toast('Encryption key could not be opened');return}
+    dek=await crypto.subtle.generateKey({name:'AES-GCM',length:256},true,['encrypt','decrypt']);ch=true}
+  if(!A.mk){A.mk=await wrapKey(dek,await mkey());ch=true}
+  if(pw!=null&&!A.wk){A.wk=await wrapKey(dek,await kdf(pw,A.salt));ch=true}
+  if(ch)await save('vaultAuth');
+  S.dek=dek}
+async function putBlob(id,file,onp){
+  if(!S.dek){await DB.set('files',id,file);return{}}
+  const n=Math.max(1,Math.ceil(file.size/CH));
+  try{for(let i=0;i<n;i++){
+    const buf=await file.slice(i*CH,(i+1)*CH).arrayBuffer();if(onp)onp((i+.3)/n);const iv=crypto.getRandomValues(new Uint8Array(12));
+    const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},S.dek,buf));
+    if(onp)onp((i+.7)/n);const out=new Uint8Array(12+ct.length);out.set(iv);out.set(ct,12);
+    await DB.set('files',id+':'+i,out);if(onp)onp((i+1)/n)}}
+  catch(e){await delBlob({id,chunks:n});throw e}
+  return{chunks:n}}
+async function getBlob(m){
+  if(!m.chunks)return DB.get('files',m.id);
+  if(!S.dek)return null;
+  const parts=[];
+  for(let i=0;i<m.chunks;i++){
+    const rec=await DB.get('files',m.id+':'+i);if(!rec)return null;
+    parts.push(await crypto.subtle.decrypt({name:'AES-GCM',iv:rec.subarray(0,12)},S.dek,rec.subarray(12)))}
+  return new Blob(parts,{type:m.type})}
+async function delBlob(m){
+  if(m.chunks){for(let i=0;i<m.chunks;i++)await DB.del('files',m.id+':'+i)}
+  else await DB.del('files',m.id)}
+/* ---- end encryption ---- */
+
+function lockVault(){
+  S.dek=null;
+  S.unlocked=false;S.vopenId=null;
+  const m=$('#vmed');if(m){try{m.pause()}catch(e){}}
+  $('#vViewer').innerHTML='';
+  if(S.vurl){URL.revokeObjectURL(S.vurl);S.vurl=null}}
+$('#vLock').onclick=()=>history.back();
+
+async function renderVault(){
+  await purgeOld();$('#vTrashT').textContent='Recycle Bin'+(S.vtrash.length?' ('+S.vtrash.length+')':'');
+  const L=S.vfiles,total=L.reduce((a,f)=>a+f.size,0);
+  $('#vStat').innerHTML=`<div class="vstat"><div class="ico">${ic('lock')}</div><div class="txt"><div class="nm">${L.length?L.length+' file'+(L.length===1?'':'s')+' in vault':'No files yet'}</div><div class="mt">${L.length?fmtSize(total)+' used'+(S.dek?' · Encrypted (AES-256)':'')+'. Tap a file to open it.':'Tap Import and select as many photos, videos, audio or other files as you like.'}</div></div></div>`;
+  $('#vList').innerHTML=L.slice().reverse().map(f=>{
+    const k=kindOf(f.name,f.type);
+    return `<div class="sect vstat has vitem k-${k}" data-id="${f.id}" style="margin-top:12px"><div class="ico">${ic(ICON[k]||'file')}</div><div class="txt"><div class="nm">${esc(f.name)}</div><div class="mt">${fmtSize(f.size)} · added ${fmtDate(f.added)}</div><div class="mt" style="color:var(--accent);font-weight:700">${S.vopenId===f.id?'Open':'Tap to open'}</div></div><button class="ibtn" data-del="${f.id}" aria-label="Delete file">${ic('trash')}</button></div>`}).join('');
+  await renderViewer()}
+$('#vList').onclick=async e=>{
+  const d=e.target.closest('[data-del]');
+  if(d){deleteVaultFile(d.dataset.del);return}
+  const it=e.target.closest('.vitem');if(!it)return;
+  S.vopenId=S.vopenId===it.dataset.id?null:it.dataset.id;
+  await renderVault();
+  if(S.vopenId)setTimeout(()=>$('#vViewer').scrollIntoView({behavior:'smooth',block:'start'}),60)};
+
+async function renderViewer(){
+  const box=$('#vViewer');
+  const old=$('#vmed');if(old){try{old.pause()}catch(e){}}
+  box.innerHTML='';
+  if(S.vurl){URL.revokeObjectURL(S.vurl);S.vurl=null}
+  const m=S.vfiles.find(f=>f.id===S.vopenId);
+  if(!m)return;
+  const blob=await getBlob(m);
+  if(!blob){S.vopenId=null;toast('This file could not be found');return}
+  const k=kindOf(m.name,m.type),url=S.vurl=URL.createObjectURL(blob);
+  if(k==='image'){
+    box.innerHTML=`<div class="viewer"><div class="imgv" id="imgv"><img id="vimg" src="${url}" alt="${esc(m.name)}"></div><div class="zbar"><button class="ibtn" data-z="-1" aria-label="Zoom out">${ic('zoomout')}</button><b id="zlv" style="min-width:56px;text-align:center">100%</b><button class="ibtn" data-z="1" aria-label="Zoom in">${ic('zoomin')}</button><button class="btn ghost sm" data-z="0">Reset</button></div></div>`;
+    let z=1;const img=$('#vimg'),set=v=>{z=Math.min(5,Math.max(.5,v));img.style.width=z*100+'%';$('#zlv').textContent=Math.round(z*100)+'%'};
+    box.querySelectorAll('[data-z]').forEach(b=>b.onclick=()=>{const d=+b.dataset.z;set(d===0?1:z+d*.5)});
+    img.ondblclick=()=>set(z>1?1:2.5);
+    $('#imgv').addEventListener('wheel',e=>{if(e.ctrlKey){e.preventDefault();set(z+(e.deltaY<0?.25:-.25))}},{passive:false});
+    img.onerror=()=>{box.innerHTML=`<div class="viewer"><div class="nopv">${ic('image')}<p>This image can't be shown in the app.<br>Use Export or Download.</p></div></div>`}
+  }else if(k==='video'||k==='audio'){
+    const sel=[.5,.75,1,1.25,1.5,2].map(v=>`<option value="${v}" ${v===1?'selected':''}>${v}x</option>`).join('');
+    box.innerHTML=`<div class="viewer" id="vplayer">${k==='video'?`<video id="vmed" src="${url}" playsinline preload="metadata"></video>`
+      :`<div class="aud"><div class="logo md">${ic('leaf')}</div><div class="eq" id="eq"><i></i><i></i><i></i><i></i><i></i></div><b>${esc(m.name)}</b><audio id="vmed" src="${url}" preload="metadata"></audio></div>`}
+      <div class="pbar"><button class="ibtn" id="pp" aria-label="Play or pause">${ic('play')}</button><span class="tm" id="tcur">0:00</span><input type="range" id="seek" min="0" max="1000" value="0" aria-label="Seek"><span class="tm" id="tdur">0:00</span><button class="ibtn" id="mute" aria-label="Mute">${ic('volume')}</button><input type="range" id="vol" min="0" max="1" step="0.05" value="1" style="max-width:80px;flex:0 1 80px" aria-label="Volume"><select class="inp" id="spd" aria-label="Speed">${sel}</select>${k==='video'?`<button class="ibtn" id="fs" aria-label="Fullscreen">${ic('full')}</button>`:''}</div></div>`;
+    bindPlayer(k);
+  }else if(k==='text'){
+    let txt='';try{txt=await blob.slice(0,30000).text()}catch(e){}
+    box.innerHTML=`<div class="viewer"><pre class="txt">${esc(txt)}</pre>${blob.size>30000?'<div class="zbar"><span class="note" style="margin:0">Showing the first 30,000 characters</span></div>':''}</div>`;
+  }else{
+    box.innerHTML=`<div class="viewer"><div class="nopv">${ic(ICON[k]||'file')}<p>No preview is available for this file type.<br>You can still Export or Download it.</p></div></div>`}
+  box.insertAdjacentHTML('afterbegin',`<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:16px"><b style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(m.name)}</b><button class="btn ghost sm" id="vClose">Close</button></div>`);
+  $('#vClose').onclick=()=>{S.vopenId=null;renderVault()}}
+
+function bindPlayer(k){
+  const m=$('#vmed'),pp=$('#pp'),seek=$('#seek'),eq=$('#eq'),mute=$('#mute');
+  const toggle=()=>{if(m.paused){const p=m.play();if(p&&p.catch)p.catch(()=>{})}else m.pause()};
+  pp.onclick=toggle;if(k==='video')m.onclick=toggle;
+  m.onplay=()=>{pp.innerHTML=ic('pause');if(eq)eq.classList.add('on')};
+  m.onpause=m.onended=()=>{pp.innerHTML=ic('play');if(eq)eq.classList.remove('on')};
+  m.onloadedmetadata=()=>{$('#tdur').textContent=fmtT(m.duration)};
+  m.ontimeupdate=()=>{$('#tcur').textContent=fmtT(m.currentTime);if(document.activeElement!==seek&&m.duration)seek.value=m.currentTime/m.duration*1000};
+  seek.oninput=()=>{if(m.duration)m.currentTime=seek.value/1000*m.duration};
+  $('#vol').oninput=e=>{m.volume=+e.target.value;m.muted=m.volume===0;mute.innerHTML=ic(m.muted?'mute':'volume')};
+  mute.onclick=()=>{m.muted=!m.muted;mute.innerHTML=ic(m.muted?'mute':'volume')};
+  $('#spd').onchange=e=>{m.playbackRate=+e.target.value};
+  m.onerror=()=>toast("This format can't be played inside the app. Use Export or Download.");
+  const fs=$('#fs');
+  if(fs)fs.onclick=()=>{const v=$('#vplayer');
+    if(document.fullscreenElement)document.exitFullscreen();
+    else if(v.requestFullscreen)v.requestFullscreen();
+    else if(m.webkitEnterFullscreen)m.webkitEnterFullscreen()}}
+
+/* Import: select as many files as you like; they are all added */
+$('#vImport').onclick=()=>$('#inVault').click();
+$('#inVault').onchange=async e=>{
+  const files=[...e.target.files];e.target.value='';if(!files.length)return;
+  if(HAS_CRYPTO&&!S.dek){toast('Encryption key not ready. Lock and unlock the vault again.');return}
+  $('#busyMsg').textContent='Importing '+files.length+' file'+(files.length===1?'':'s')+'…';
+  $('#busy').classList.add('show');
+  let ok=0,fail=0;
+  for(const f of files){
+    try{
+      const id=Date.now().toString(36)+rnd(3);
+      const extra=await putBlob(id,f,p=>{$('#busyMsg').textContent='Importing '+(ok+1)+' of '+files.length+' · '+Math.round(p*100)+'%'});
+      S.vfiles.push(Object.assign({id,name:f.name,type:f.type||'',size:f.size,added:Date.now()},extra));ok++;
+    }catch(err){fail++}
+    $('#busyMsg').textContent='Imported '+ok+' of '+files.length+'…'}
+  await save('vfiles');
+  $('#busy').classList.remove('show');
+  S.vopenId=null;await renderVault();
+  toast(fail?ok+' imported, '+fail+' failed (not enough space?)':ok+' file'+(ok===1?'':'s')+' imported');
+  if(!fail&&ok&&window.LeafNative&&LeafNative.count()>0){
+    const yes=await dialog({title:'Delete originals?',body:'Delete the original '+(ok===1?'file':ok+' files')+' from Gallery / File Manager? A copy stays safe inside this app. Android will ask you to confirm.',ok:'Delete originals',cancel:'Keep',danger:true});
+    if(yes)LeafNative.deletePicked()}};
+
+/* Choose which files to download/export */
+async function pickFiles(title){
+  const L=S.vfiles;
+  if(!L.length){toast('Import a file first');return null}
+  if(L.length===1)return L;
+  const opts=[['all','All files ('+L.length+')','download']].concat(L.map((f,i)=>[String(i),f.name,ICON[kindOf(f.name,f.type)]||'file']));
+  const a=await sheet(title,opts);
+  if(a===false)return null;
+  return a==='all'?L:[L[+a]]}
+$('#vDownload').onclick=async()=>{
+  const sel=await pickFiles('Download');if(!sel)return;
+  for(const m of sel){const b=await getBlob(m);if(b){saveBlob(b,m.name);await sleep(400)}}
+  toast('Download started')};
+$('#vExport').onclick=async()=>{
+  const sel=await pickFiles('Export');if(!sel)return;
+  const fl=[];for(const m of sel){const b=await getBlob(m);if(b)fl.push(new File([b],m.name,{type:m.type}))}
+  if(navigator.canShare&&navigator.canShare({files:fl})){
+    try{await navigator.share({files:fl,title:'Leaf Dustbin'});return}catch(e){if(e&&e.name==='AbortError')return}}
+  for(const f of fl){saveBlob(f,f.name);await sleep(400)}
+  toast('Exported to your downloads')};
+
+/* Backup & restore */
+$('#vBackup').onclick=async()=>{
+  const a=await sheet('Backup',[['make','Create backup file','backup'],['restore','Restore from backup','import']]);
+  if(a==='make')makeBackup();
+  if(a==='restore')$('#inRestore').click()};
+const asc=t=>t.replace(/[\u007f-\uffff]/g,c=>'\\u'+('0000'+c.charCodeAt(0).toString(16)).slice(-4));
+const jl=o=>asc(JSON.stringify(o))+'\n';
+async function makeBackup(){
+  const bz=$('#busy');
+  try{
+    $('#busyMsg').textContent='Creating backup…';bz.classList.add('show');
+    const parts=[new Blob([jl({app:'leaf-dustbin',v:3,time:Date.now(),account:S.account,settings:S.settings,folders:S.folders,vaultAuth:S.vaultAuth})])];
+    const all=S.vfiles.concat(S.vtrash);let n=0;
+    for(const m of all){
+      $('#busyMsg').textContent='Backing up '+(++n)+' of '+all.length+'…';
+      parts.push(new Blob([jl({t:'f',meta:m})]));
+      if(m.chunks){
+        for(let i=0;i<m.chunks;i++){const rec=await DB.get('files',m.id+':'+i);if(rec)parts.push(new Blob([jl({t:'c',id:m.id,n:i,d:b64(rec)})]))}
+      }else{
+        const b=await DB.get('files',m.id);
+        if(b)for(let o=0,i=0;o<b.size;o+=BK,i++)parts.push(new Blob([jl({t:'c',id:m.id,n:i,d:b64(new Uint8Array(await b.slice(o,o+BK).arrayBuffer()))})]))}}
+    const d=new Date(),stamp=d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0');
+    bz.classList.remove('show');
+    saveBlob(new Blob(parts,{type:'application/json'}),'leaf-dustbin-backup-'+stamp+'.json');
+    toast('Backup saved')
+  }catch(e){bz.classList.remove('show');toast('Backup failed')}}
+async function restoreV3(f){
+  let cur=null,hdr=null;
+  const fin=async()=>{if(!cur)return;
+    if(!cur.meta.chunks)await DB.set('files',cur.meta.id,new File(cur.parts,cur.meta.name,{type:cur.meta.type}));
+    (cur.meta.deleted?S.vtrash:S.vfiles).push(cur.meta);cur=null};
+  const line=async o=>{
+    if(o.app){hdr=o;return}
+    if(o.t==='f'){await fin();cur={meta:o.meta,parts:[]}}
+    else if(o.t==='c'&&cur){const u=unb64(o.d);if(cur.meta.chunks)await DB.set('files',o.id+':'+o.n,u);else cur.parts.push(u)}};
+  let pos=0,buf='';const STEP=8388608;
+  while(pos<f.size){
+    buf+=await f.slice(pos,pos+STEP).text();pos+=STEP;
+    let i;while((i=buf.indexOf('\n'))>=0){const l=buf.slice(0,i);buf=buf.slice(i+1);if(l)await line(JSON.parse(l))}
+    $('#busyMsg').textContent='Restoring '+Math.min(100,Math.round(pos/f.size*100))+'%…'}
+  if(buf.trim())await line(JSON.parse(buf));
+  await fin();return hdr}
+$('#inRestore').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  const head=await f.slice(0,90).text(),v3=head.includes('"v":3');
+  let d=null;
+  if(v3){if(!head.includes('leaf-dustbin')){toast('This is not a valid Leaf Dustbin backup');return}}
+  else{try{d=JSON.parse(await f.text());if(d.app!=='leaf-dustbin')throw new Error('bad')}catch(x){toast('This is not a valid Leaf Dustbin backup');return}}
+  const ok=await dialog({title:'Restore backup?',body:'The current data in this app will be replaced with the backup.',ok:'Restore',cancel:'Cancel',danger:true});
+  if(!ok)return;
+  $('#busyMsg').textContent='Restoring…';$('#busy').classList.add('show');
+  try{
+    for(const m of S.vfiles.concat(S.vtrash))await delBlob(m);
+    S.vfiles=[];S.vtrash=[];S.vopenId=null;
+    if(v3)d=await restoreV3(f);
+    else{
+      const items=d.files||(d.file&&d.vmeta?[{meta:Object.assign({id:'old'+rnd(3)},d.vmeta),data:d.file}]:[]);
+      for(const it of items){
+        try{await DB.set('files',it.meta.id,new File([dataURLtoBlob(it.data)],it.meta.name,{type:it.meta.type}));S.vfiles.push(it.meta)}catch(x){}}}
+    if(d.account)S.account=d.account;
+    Object.assign(S.settings,d.settings||{});
+    if(d.folders&&d.folders.length)S.folders=d.folders;
+    S.vaultAuth=d.vaultAuth||null;
+    await ensureDek(null);
+    await save('vfiles');await save('vtrash');
+    for(const k of ['account','settings','folders'])await save(k);
+    if(S.vaultAuth)await save('vaultAuth');else await DB.del('kv','vaultAuth');
+  }catch(x){$('#busy').classList.remove('show');toast('Restore failed');return}
+  $('#busy').classList.remove('show');
+  applyTheme();refreshAccountUI();await renderVault();toast('Backup restored')};
+
+async function deleteVaultFile(id){
+  const m=S.vfiles.find(f=>f.id===id);if(!m)return;
+  const ok=await dialog({title:'Move to Recycle Bin?',body:`"${esc(m.name)}" will be moved to the Recycle Bin. You can restore it within 30 days.`,ok:'Move',cancel:'Cancel',danger:true});
+  if(!ok)return;
+  S.vfiles=S.vfiles.filter(f=>f.id!==id);S.vtrash.push(Object.assign({},m,{deleted:Date.now()}));
+  await save('vfiles');await save('vtrash');
+  if(S.vopenId===id)S.vopenId=null;
+  if(S.screen==='vault')await renderVault();
+  toast('Moved to Recycle Bin')}
+$('#sDelFile').onclick=async()=>{
+  if(!S.vfiles.length)return toast('There are no files in the vault');
+  const ok=await dialog({title:'Delete all vault files?',body:`All ${S.vfiles.length} files will be moved to the Recycle Bin (restorable for 30 days).`,ok:'Move all',cancel:'Cancel',danger:true});
+  if(!ok)return;
+  const now=Date.now();S.vfiles.forEach(m=>S.vtrash.push(Object.assign({},m,{deleted:now})));
+  S.vfiles=[];S.vopenId=null;await save('vfiles');await save('vtrash');toast('All vault files moved to Recycle Bin')};
+async function purgeOld(){
+  const lim=Date.now()-30*86400000,old=S.vtrash.filter(m=>m.deleted<lim);
+  if(!old.length)return;
+  for(const m of old)await delBlob(m);
+  S.vtrash=S.vtrash.filter(m=>m.deleted>=lim);await save('vtrash')}
+async function openTrash(){
+  for(;;){
+    await purgeOld();
+    const T=S.vtrash;
+    if(!T.length){toast('Recycle Bin is empty');return}
+    const opts=[['empty','Empty Recycle Bin','trash',true]].concat(T.map((f,i)=>[String(i),f.name+' · '+fmtSize(f.size),ICON[kindOf(f.name,f.type)]||'file']));
+    const a=await sheet('Recycle Bin ('+T.length+')',opts);
+    if(a===false)return;
+    if(a==='empty'){
+      if(await dialog({title:'Empty Recycle Bin?',body:'All files in the bin will be permanently deleted.',ok:'Delete forever',cancel:'Cancel',danger:true})){
+        for(const m of T)await delBlob(m);
+        S.vtrash=[];await save('vtrash');await renderVault();toast('Recycle Bin emptied')}
+      continue}
+    const f=T[+a],b=await sheet(f.name,[['restore','Restore','import'],['del','Delete forever','trash',true]]);
+    if(b==='restore'){
+      S.vtrash=S.vtrash.filter(x=>x!==f);const r=Object.assign({},f);delete r.deleted;S.vfiles.push(r);
+      await save('vfiles');await save('vtrash');await renderVault();toast('File restored')}
+    if(b==='del'){
+      await delBlob(f);S.vtrash=S.vtrash.filter(x=>x!==f);await save('vtrash');await renderVault();toast('Deleted forever')}}}
+$('#vTrash').onclick=openTrash;
+
+/* ================= Start ================= */
+const HOOK={
+  files:()=>{refreshAccountUI();renderFiles()},
+  profile:refreshAccountUI,
+  settings:renderSettings,
+  vault:renderVault,
+  welcome:refreshAccountUI,
+  pwenter:()=>{$('#peIn').value='';$('#peErr').textContent='';fails=0;tickLock();setTimeout(()=>$('#peIn').focus(),450)},
+  pwcreate:()=>{['pcPass','pcPass2','pcAge','pcPhone','pcMail'].forEach(i=>{$('#'+i).value=''});$('#pcErr').textContent=''}
+};
+(async function boot(){
+  makeLeaves();applyTheme();
+  const loading=(async()=>{
+    await DB.open();await loadAll();
+    if(S.account&&!S.folders.length)initFolders();
+    const oldM=await DB.get('kv','vmeta'),oldB=await DB.get('files','current');
+    if(oldM&&oldB){const id='m'+Date.now().toString(36);await DB.set('files',id,oldB);S.vfiles.push(Object.assign({id},oldM));await save('vfiles')}
+    if(oldM!==undefined){await DB.del('kv','vmeta');await DB.del('files','current')}
+    applyTheme()})();
+  await Promise.all([loading,runSplash()]);
+  const next=!S.account?'create':S.session.loggedOut?'welcome':'files';
+  S.path='';
+  history.replaceState({s:next,path:''},'');
+  show(next,{push:false})})();
+</script>
+</body>
+</html>
